@@ -1,0 +1,56 @@
+{
+  "name": "memora",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "local": "node scripts/local.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "^6.0.1",
+    "@fontsource-variable/dancing-script": "^6.0.1",
+    "@fontsource-variable/dm-sans": "^6.0.1",
+    "@hookform/resolvers": "^7.1.0",
+    "@js-temporal/polyfill": "^0.5.1",
+    "canvas-confetti": "^1.9.4",
+    "cloudinary": "^2.12.1",
+    "framer-motion": "^15.0.3",
+    "html-to-image": "^2.3.84",
+    "libphonenumber-js": "^1.13.19",
+    "lucide-react": "^1.96.0",
+    "mongoose": "^9.14.1",
+    "next": "^16.5.3",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "jsdom": "^31.3.0",
+    "mongodb-memory-server-core": "^12.1.0",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9",
+    "vitest": "^5.1.2"
+  }
+}
