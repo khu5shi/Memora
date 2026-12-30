@@ -9,8 +9,20 @@ import { Jar, MagicalSky, SceneTransition } from "@/components/Magic";
 import { Notice } from "@/components/Common";
 export default function Recover() {
   const [jars, set] = useState<PublicJar[]>([]);
+  const [recoveryKey, setRecoveryKey] = useState<string>();
   const { busy, run, error } = useTask();
   const router = useRouter();
+  useEffect(() => {
+    function readBackup() {
+      const key = new URLSearchParams(location.hash.slice(1)).get("backup");
+      if (key === null) return;
+      history.replaceState(history.state, "", location.pathname);
+      setRecoveryKey(key);
+    }
+    readBackup();
+    window.addEventListener("hashchange", readBackup);
+    return () => window.removeEventListener("hashchange", readBackup);
+  }, []);
   useEffect(() => {
     api<PublicJar[]>("sessions")
       .then(set)
@@ -42,6 +54,7 @@ export default function Recover() {
               run(async () => {
                 const r = await api<{ slug: string }>("recover", "POST", {
                   code,
+                  recoveryKey,
                 });
                 router.push("/manage/" + r.slug);
               });
@@ -53,11 +66,18 @@ export default function Recover() {
                 type="password"
                 autoComplete="off"
                 name="code"
-                placeholder="MEM-…"
+                placeholder="7 characters or your old MEM- code"
+                autoCapitalize="none"
+                spellCheck={false}
                 required
                 maxLength={100}
               />
             </label>
+            <small>
+              {recoveryKey
+                ? "Private backup loaded. Enter the code from the same file."
+                : "Using a new browser or cleared cookies? Open the private link in Memora-private.txt, then enter your 7-character code."}
+            </small>
             <Notice text={error} />
             <button className="btn" disabled={busy}>
               <KeyRound />

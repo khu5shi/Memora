@@ -15,7 +15,13 @@ import {
 import { MagicalSky, Jar, SceneTransition } from "@/components/Magic";
 import { Notice, Share, RecoveryCode, Modal } from "@/components/Common";
 import { api, useTask } from "@/lib/client";
-import { themes, type Dashboard, type Draft, year } from "@/lib/shared";
+import {
+  themes,
+  type Dashboard,
+  type Draft,
+  type RecoveryDetails,
+  year,
+} from "@/lib/shared";
 import { Wizard } from "./Wizard";
 import { WishSky } from "./WishSky";
 type Mode = "sky" | "edit" | "manage";
@@ -46,7 +52,7 @@ function asDraft(j: Dashboard): Draft {
 export function Manage({ slug }: { slug: string }) {
   const [state, update] = useState<Dashboard>(),
     [mode, view] = useState<Mode>("manage"),
-    [code, setCode] = useState(""),
+    [recovery, setRecovery] = useState<RecoveryDetails>(),
     [invite, setInvite] = useState("");
   const [celebrate, setCelebrate] = useState(false);
   const { error, busy, run, setError } = useTask();
@@ -256,17 +262,15 @@ export function Manage({ slug }: { slug: string }) {
                     onClick={() => {
                       if (
                         confirm(
-                          "Replace your recovery code and log out all other creator sessions?",
+                          "Replace your code and private backup, and log out all other creator sessions?",
                         )
                       )
                         run(async () =>
-                          setCode(
-                            (
-                              await api<{ code: string }>(
-                                base + "/rotate",
-                                "POST",
-                              )
-                            ).code,
+                          setRecovery(
+                            await api<RecoveryDetails>(
+                              base + "/rotate",
+                              "POST",
+                            ),
                           ),
                         );
                     }}
@@ -311,9 +315,9 @@ export function Manage({ slug }: { slug: string }) {
           </div>
         </SceneTransition>
       )}
-      {code && (
-        <Modal title="New code" close={() => setCode("")}>
-          <RecoveryCode slug={slug} code={code} />
+      {recovery && (
+        <Modal title="New code" close={() => setRecovery(undefined)}>
+          <RecoveryCode slug={slug} {...recovery} />
         </Modal>
       )}
       {person && (

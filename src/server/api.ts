@@ -9,6 +9,9 @@ import {
   authorize,
   hash,
   random,
+  newRecovery,
+  recoveryHash,
+  rememberRecovery,
   requireThat,
   json,
   limit,
@@ -52,6 +55,43 @@ async function parse<T>(req: NextRequest, schema: z.ZodType<T>) {
   return schema.parse(value);
 }
 const mismatch = "We couldn’t unlock a memory with those details.";
+const recoveryMismatch =
+  "Check your code. In a new browser, open the private link in your backup first.";
+async function recover(req: NextRequest) {
+  const keyPattern = /^[A-Za-z0-9_-]{32}$/;
+  const { code, recoveryKey } = await parse(
+    req,
+    z
+      .object({
+        code: z.string().trim().max(100),
+        recoveryKey: z.string().regex(keyPattern).optional(),
+      })
+      .strict(),
+  );
+  // Old MEM- credentials were complete, case-sensitive secrets.
+  if (/^MEM-[A-Za-z0-9_-]{32}$/.test(code) && !recoveryKey) {
+    const jar = await Jar.findOne({ recovery: hash("code", code) });
+    requireThat(jar, recoveryMismatch, 401);
+    return authorize(json({ slug: jar.slug }), jar);
+  }
+  requireThat(/^[A-HJ-NP-Z]{4}[2-9]{3}$/i.test(code), recoveryMismatch, 401);
+  const prefix = cookieName("recovery");
+  const keys = recoveryKey
+    ? [recoveryKey]
+    : req.cookies
+        .getAll()
+        .filter((c) => c.name.startsWith(prefix) && keyPattern.test(c.value))
+        .map((c) => c.value);
+  requireThat(keys.length, recoveryMismatch, 401);
+  const proofs = keys.map((key) => recoveryHash({ code, recoveryKey: key }));
+  const matches = await Jar.find({ recovery: { $in: proofs } }).limit(2);
+  // Two remembered jars can have the same short code. A backup selects one.
+  requireThat(matches.length === 1, recoveryMismatch, 401);
+  const jar = matches[0];
+  const key = keys[proofs.indexOf(jar.recovery)];
+  const res = rememberRecovery(json({ slug: jar.slug }), jar.slug, key);
+  return authorize(res, jar);
+}
 async function route(req: NextRequest, path: string[]) {
   const [area, slug, action, sub, op] = path;
   const method = req.method;
@@ -92,13 +132,7 @@ async function route(req: NextRequest, path: string[]) {
   }
   if (area === "recover" && path.length === 1 && method === "POST") {
     await limit("recover", ip, 10);
-    const { code } = await parse(
-      req,
-      z.object({ code: z.string().trim().max(100) }).strict(),
-    );
-    const jar = await Jar.findOne({ recovery: hash("code", code) });
-    requireThat(jar, "Check your recovery code and try again.", 401);
-    return authorize(json({ slug: jar.slug }), jar);
+    return recover(req);
   }
   if (area === "sessions" && method === "GET") {
     const prefix = cookieName("owner");
@@ -205,16 +239,17 @@ async function route(req: NextRequest, path: string[]) {
     return setCookie(json({ ok: true }), "owner", slug, "", 0);
   }
   if (key === "POST rotate") {
-    const code = "MEM-" + random(24);
+    const recovery = newRecovery();
     return transaction(async (session) => {
       const updated = await Jar.findOneAndUpdate(
         { slug, version: j.version },
-        { $set: { version: random(), recovery: hash("code", code) } },
+        { $set: { version: random(), recovery: recoveryHash(recovery) } },
         { session, returnDocument: "after" },
       );
       requireThat(updated);
       await Session.deleteMany({ slug, scope: "owner" }, { session });
-      return authorize(json({ code }), updated, undefined, session);
+      const res = rememberRecovery(json(recovery), slug, recovery.recoveryKey);
+      return authorize(res, updated, undefined, session);
     });
   }
   if (method === "POST" && action === "people" && op === "rotate") {
@@ -239,7 +274,11 @@ async function route(req: NextRequest, path: string[]) {
   }
   if (key === "DELETE ") {
     await remove(j);
-    return setCookie(json({ ok: true }), "owner", slug, "", 0);
+    return rememberRecovery(
+      setCookie(json({ ok: true }), "owner", slug, "", 0),
+      slug,
+      "",
+    );
   }
   throw new Failure("Not found.", 404);
 }

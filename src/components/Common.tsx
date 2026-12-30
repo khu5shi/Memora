@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { link, download } from "@/lib/client";
-import { whatsApp } from "@/lib/shared";
+import { whatsApp, type RecoveryDetails } from "@/lib/shared";
 export function Notice({ text }: { text: string }) {
   return text ? (
     <p role="alert" className="notice">
@@ -82,13 +82,17 @@ export function CopyButton({
     </button>
   );
 }
-export function RecoveryCode({ code, slug }: { code: string; slug: string }) {
+export function RecoveryCode({
+  code,
+  slug,
+  recoveryKey,
+}: RecoveryDetails & { slug: string }) {
   return (
     <div className="secret">
       <h3>Private recovery code</h3>
       <p>
-        Save this code now. Anyone with it can manage your jar. Keep it out of
-        shared messages.
+        Use this code in this browser. Download your private backup now for
+        other devices or if you clear cookies.
       </p>
       <code>{code}</code>
       <div className="line">
@@ -99,9 +103,11 @@ export function RecoveryCode({ code, slug }: { code: string; slug: string }) {
             download(
               "data:text/plain;charset=utf-8," +
                 encodeURIComponent(
-                  "Memora • Keep private\nOpen " +
+                  "Memora • Keep private. Anyone with this file can manage your jar.\nOpen this private link, then enter the code below.\n" +
                     location.origin +
-                    "/recover\nRecovery code\n" +
+                    "/recover#backup=" +
+                    recoveryKey +
+                    "\nRecovery code\n" +
                     code +
                     "\nPublic jar\n" +
                     link(slug),
@@ -111,7 +117,7 @@ export function RecoveryCode({ code, slug }: { code: string; slug: string }) {
           }
         >
           <Download />
-          Download
+          Download backup
         </button>
       </div>
     </div>

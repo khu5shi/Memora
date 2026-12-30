@@ -19,6 +19,9 @@ import {
 } from "./db";
 import {
   random,
+  newRecovery,
+  recoveryHash,
+  rememberRecovery,
   hash,
   encrypt,
   decrypt,
@@ -104,7 +107,6 @@ export const draftOwner = (req: NextRequest) =>
   hash("upload", readCookie(req, "draft") || "");
 export async function save(req: NextRequest, d: Draft, current?: JarDoc) {
   const slug = current?.slug ?? random(12),
-    code = "MEM-" + random(24),
     publication = hash("publish", d.key);
   if (current)
     requireThat(
@@ -119,7 +121,7 @@ export async function save(req: NextRequest, d: Draft, current?: JarDoc) {
     theme: d.theme,
   };
   return transaction(async (session) => {
-    let j;
+    let j, recovery;
     if (current) {
       j = await Jar.findOneAndUpdate(
         { slug, version: current.version, revision: d.revision },
@@ -128,6 +130,7 @@ export async function save(req: NextRequest, d: Draft, current?: JarDoc) {
       );
       requireThat(j, "This jar has changed. Reopen it before editing.", 409);
     } else {
+      recovery = newRecovery();
       requireThat(
         !(await Jar.exists({ publication }).session(session)),
         "Already published. Open your Memora to continue.",
@@ -137,7 +140,7 @@ export async function save(req: NextRequest, d: Draft, current?: JarDoc) {
         ...values,
         slug,
         publication,
-        recovery: hash("code", code),
+        recovery: recoveryHash(recovery),
         year,
         timezone: d.timezone,
         unlockAt: unlock(d.timezone),
@@ -213,9 +216,13 @@ export async function save(req: NextRequest, d: Draft, current?: JarDoc) {
         );
       }
     }
-    return current
-      ? json({ slug })
-      : authorize(json({ slug, code }, 201), j, undefined, session);
+    if (!recovery) return json({ slug });
+    const res = rememberRecovery(
+      json({ slug, ...recovery }, 201),
+      slug,
+      recovery.recoveryKey,
+    );
+    return authorize(res, j, undefined, session);
   });
 }
 export async function remove(j: JarDoc) {

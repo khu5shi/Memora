@@ -95,11 +95,14 @@ test("portrait prints keep their aspect ratio and caption privacy", async ({
     [
       { id: "jar", caption: "Our favourite memory from last winter" },
       { id: "lantern", caption: "That little light in the sky" },
-      { id: "unlit", caption: "Wishes for next year #invite=private" },
+      {
+        id: "unlit",
+        caption: "Wishes for next year #invite=private #backup=private ABCD234",
+      },
     ],
     "To another year of long drives and late night talks.",
   );
-  await expect(card).not.toContainText("private");
+  await expect(card).not.toContainText(/private|ABCD234/);
   for (const format of ["Story", "Square"]) {
     await click(format);
     await expect

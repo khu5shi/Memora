@@ -207,17 +207,25 @@ test("publish, recover, reveal, release, unlock, share, edit, revoke and delete"
   await click(page, "Publish Memora");
   await expect(page.getByText("Your Memora is live")).toBeVisible();
   const code = await page.locator("code").innerText();
+  expect(code).toMatch(/^[A-HJ-NP-Z]{4}[2-9]{3}$/);
+  const backupDownload = page.waitForEvent("download");
+  await click(page, "Download backup");
+  const backup = readFileSync(await (await backupDownload).path(), "utf8");
+  const recoveryLink = backup
+    .split("\n")
+    .find((line) => line.includes("/recover#backup="))!;
+  expect(recoveryLink.startsWith(baseURL + "/recover#backup=")).toBe(true);
+  expect(backup.includes("\n" + code + "\n")).toBe(true);
   const url = await page.getByLabel("Public link").inputValue();
   const slug = url.split("/").pop()!;
   expect(url).not.toContain("MEM-");
+  expect(url.includes(code) || url.includes("#backup=")).toBe(false);
   await click(page, "QR code");
   await expect(
     page.locator("svg").filter({ hasText: "Public Memora link" }),
   ).toBeVisible();
   // Hide the one-time credential in test evidence.
-  await page
-    .locator("code")
-    .evaluate((e) => (e.textContent = "•••• •••• •••• ••••"));
+  await page.locator("code").evaluate((e) => (e.textContent = "•••••••"));
   await inspect(page, "published");
   await page.getByText("Open dashboard & invitations").click();
   await expect(page.getByText("Private invitations")).toBeVisible();
@@ -228,8 +236,17 @@ test("publish, recover, reveal, release, unlock, share, edit, revoke and delete"
   await page.getByText("Access & settings").click();
   await click(page, "Log out of this jar");
   await page.waitForURL("**/recover");
-  await page.getByLabel("Private recovery code").fill(code);
+  await page.getByLabel("Private recovery code").fill(code.toLowerCase());
   await click(page, "Open dashboard");
+  await expect(page.getByText("Private invitations")).toBeVisible();
+  const otherDevice = await browser.newPage({ viewport: mobile });
+  await otherDevice.goto(recoveryLink);
+  await expect(otherDevice.getByText(/Private backup loaded/)).toBeVisible();
+  expect(otherDevice.url()).toBe(baseURL + "/recover");
+  await otherDevice.getByLabel("Private recovery code").fill(code);
+  await click(otherDevice, "Open dashboard");
+  await expect(otherDevice.getByText("Private invitations")).toBeVisible();
+  await otherDevice.close();
   await page.getByRole("button", { name: /Ananya Rao/ }).click();
   const wa = await page
     .getByRole("dialog")

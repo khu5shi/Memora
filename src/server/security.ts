@@ -1,12 +1,13 @@
 import {
   randomBytes,
+  randomInt,
   createHmac,
   createCipheriv,
   createDecipheriv,
 } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { Temporal } from "@js-temporal/polyfill";
-import { year } from "@/lib/shared";
+import { year, type RecoveryDetails } from "@/lib/shared";
 import { env, Limit, Session, Recipient, type JarDoc } from "./db";
 import type { ClientSession } from "mongoose";
 export class Failure extends Error {
@@ -36,6 +37,20 @@ export const digest = (key: string, input: string) =>
     .digest("base64url");
 export const hash = (scope: string, ...items: string[]) =>
   digest(env().CREDENTIAL_PEPPER, JSON.stringify([scope, ...items]));
+// The short, typed code is only one part of a creator's recovery credential.
+export function newRecovery(): RecoveryDetails {
+  const draw = (alphabet: string, count: number) =>
+    Array.from(
+      { length: count },
+      () => alphabet[randomInt(alphabet.length)],
+    ).join("");
+  return {
+    code: draw("ABCDEFGHJKLMNPQRSTUVWXYZ", 4) + draw("23456789", 3),
+    recoveryKey: random(24),
+  };
+}
+export const recoveryHash = ({ code, recoveryKey }: RecoveryDetails) =>
+  hash("recovery-v2", recoveryKey, code.toUpperCase());
 export const invite = (slug: string, rid: string, salt: string) =>
   digest(env().SESSION_SECRET, "invite:" + slug + ":" + rid + ":" + salt);
 export function encrypt(value: string, aad: string) {
@@ -121,6 +136,11 @@ export function setCookie(
 }
 export const readCookie = (req: NextRequest, scope: string, slug = "") =>
   req.cookies.get(cookieName(scope, slug))?.value;
+export const rememberRecovery = (
+  res: NextResponse,
+  slug: string,
+  key: string,
+) => setCookie(res, "recovery", slug, key, key ? 365 * 86400 : 0);
 export const sessionHash = (req: NextRequest, scope: string, slug: string) =>
   hash("session", readCookie(req, scope, slug) || "");
 export async function authorize(

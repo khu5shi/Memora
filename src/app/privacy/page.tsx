@@ -15,8 +15,9 @@ export default function Privacy() {
           Memora stores your jar, messages, encrypted mobile numbers, viewing
           times and access records in MongoDB. Cloudinary stores authenticated
           photographs. We use essential session cookies and remember your music
-          preference on this device. We count requests with keyed network
-          identifiers to limit abuse.
+          preference on this device. A separate recovery cookie lets you use
+          your short code in this browser for up to a year, even after logout.
+          We count requests with keyed network identifiers to limit abuse.
         </p>
         <p>
           Anonymous wishes omit the sender and recipient identity. Your writing
@@ -29,7 +30,7 @@ export default function Privacy() {
           the entire jar under access settings. For removal, contact the person
           who invited you. Unpublished uploads expire after 24 hours and are
           collected by the daily cleanup. Published jars stay until deleted.
-          Keep your code private.
+          Keep your code and backup file private.
         </p>
       </article>
     </main>

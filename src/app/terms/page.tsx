@@ -16,9 +16,9 @@ export default function Terms() {
           private invitations or exported images.
         </p>
         <p>
-          Save your recovery code securely. Without it and an active session, we
-          can’t restore access. Keep separate copies of important originals.
-          Creators can delete a jar at any time.
+          Save your private backup securely. On a new browser, short codes
+          require the private link in the backup. Keep separate copies of
+          important originals. Creators can delete a jar at any time.
         </p>
       </article>
     </main>

@@ -21,7 +21,10 @@ type Props = {
   color?: Color;
 };
 const clean = (s: string) =>
-  s.replace(/MEM-[\w-]{32}|#invite=[\w-]+|\+?\d[\d .()-]{7,}\d/g, "•••");
+  s.replace(
+    /MEM-[\w-]{32}|#(?:invite|backup)=[\w-]+|\b[A-HJ-NP-Z]{4}[2-9]{3}\b|\+?\d[\d .()-]{7,}\d/gi,
+    "•••",
+  );
 export function ExportButton(props: Props) {
   const [show, set] = useState(false);
   return (

@@ -246,6 +246,8 @@ progress {
 }
 .secret code {
   padding: 12px;
+  font-size: 18px;
+  letter-spacing: 0.14em;
   background: #0c112c;
   border: 1px dashed #eac27b99;
   color: var(--gold);

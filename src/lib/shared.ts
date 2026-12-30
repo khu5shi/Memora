@@ -21,6 +21,7 @@ export function international(s: string) {
 }
 export const name = z.string().trim().min(1, "Enter a name.").max(60);
 export const id = z.string().uuid();
+export type RecoveryDetails = { code: string; recoveryKey: string };
 export const maxPhotos = 3;
 export const photo = z
   .object({ id, caption: z.string().trim().max(120) })

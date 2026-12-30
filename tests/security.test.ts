@@ -100,20 +100,34 @@ it("expires sessions before TTL cleanup and never logs submitted credentials", a
   try {
     const owner = client(),
       guest = client();
-    const { slug, code } = (await owner("jars", "POST", make())).data;
+    const { slug, code, recoveryKey } = (await owner("jars", "POST", make()))
+      .data;
     const base = "jars/" + slug;
     const token = (await owner(base + "/manage")).data.people[0].token;
     await guest(base + "/exchange", "POST", { token });
-    await client()("recover", "POST", { code });
+    expect(
+      (await owner("recover", "POST", { code: code.toLowerCase() })).status,
+    ).toBe(200);
     await Session.updateMany({ slug }, { expires: new Date(0) });
     expect((await guest(base + "/memory")).status).toBe(401);
     expect((await owner(base + "/manage")).status).toBe(401);
     const output = JSON.stringify(spies.map((s) => s.mock.calls));
-    for (const value of [code, token, "9876543210", "Secret A"])
+    for (const value of [code, recoveryKey, token, "9876543210", "Secret A"])
       expect(output.includes(value)).toBe(false);
   } finally {
     spies.forEach((s) => s.mockRestore());
   }
+});
+it("accepts existing case-sensitive MEM- codes until the creator replaces them", async () => {
+  const owner = client();
+  const { slug } = (await owner("jars", "POST", make())).data;
+  const code = "MEM-" + randomBytes(24).toString("base64url");
+  await Jar.updateOne({ slug }, { recovery: hash("code", code) });
+  const restored = client();
+  expect((await restored("recover", "POST", { code })).data.slug).toBe(slug);
+  const rotated = await restored("jars/" + slug + "/rotate", "POST");
+  expect(rotated.data.code).toMatch(/^[A-HJ-NP-Z]{4}[2-9]{3}$/);
+  expect((await owner("recover", "POST", { code })).status).toBe(401);
 });
 it("collects expired drafts and protects the cleanup endpoint", async () => {
   const creator = client();
@@ -230,8 +244,10 @@ it("isolates tenants, media, invitations, codes and creator sessions", async () 
   expect((await b("jars", "POST", d)).status).toBe(409);
   const created = await a("jars", "POST", d);
   expect(created.status).toBe(201);
-  const { slug, code } = created.data,
+  const { slug, code, recoveryKey } = created.data,
     base = "jars/" + slug;
+  expect(code).toMatch(/^[A-HJ-NP-Z]{4}[2-9]{3}$/);
+  expect(recoveryKey).toMatch(/^[\w-]{32}$/);
   expect((await a("jars", "POST", d)).status).toBe(409);
   const foreign = (await b("jars", "POST", make())).data;
   expect((await a("jars/" + foreign.slug + "/manage")).status).toBe(401);
@@ -249,6 +265,7 @@ it("isolates tenants, media, invitations, codes and creator sessions", async () 
     "Secret",
     aid,
     code,
+    recoveryKey,
     j.people[0].token,
   ])
     expect(publicData.includes(v)).toBe(false);
@@ -257,7 +274,7 @@ it("isolates tenants, media, invitations, codes and creator sessions", async () 
     await Recipient.find({ slug }),
     await Session.find({ slug }),
   ]);
-  for (const v of ["9876543210", code, j.people[0].token])
+  for (const v of ["9876543210", code, recoveryKey, j.people[0].token])
     expect(db.includes(v)).toBe(false);
   const invalid = async (name: string) =>
     first(base + "/verify", "POST", { name, digits: "0001" });
@@ -288,12 +305,17 @@ it("isolates tenants, media, invitations, codes and creator sessions", async () 
   expect((await outsider(base + "/exchange", "POST", { token })).status).toBe(
     401,
   );
-  expect((await b("recover", "POST", { code })).status).toBe(200);
+  expect((await b("recover", "POST", { code })).status).toBe(401);
+  expect((await b("recover", "POST", { code, recoveryKey })).status).toBe(200);
   expect((await b("sessions")).data.length).toBe(2);
-  const rotated = (await b(base + "/rotate", "POST")).data.code;
+  const rotated = (await b(base + "/rotate", "POST")).data;
+  expect(rotated.code).toMatch(/^[A-HJ-NP-Z]{4}[2-9]{3}$/);
+  expect(rotated.recoveryKey).not.toBe(recoveryKey);
   expect((await a(base + "/manage")).status).toBe(401);
   expect((await a("recover", "POST", { code })).status).toBe(401);
-  expect((await a("recover", "POST", { code: rotated })).status).toBe(200);
+  expect((await a("recover", "POST", { code: rotated.code })).status).toBe(401);
+  expect((await a("recover", "POST", rotated)).status).toBe(200);
+  expect((await a("recover", "POST", { code: rotated.code })).status).toBe(200);
   const edit = { ...d, revision: 1, title: "Edited" };
   expect((await a(base, "PUT", edit)).status).toBe(200);
   expect((await a(base, "PUT", edit)).status).toBe(409);

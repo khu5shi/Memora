@@ -31,6 +31,7 @@ import {
   year,
   type Person,
   type Draft,
+  type RecoveryDetails,
 } from "@/lib/shared";
 import { Photos } from "./Photos";
 import { MemoryExperience } from "./Memory";
@@ -197,7 +198,7 @@ export function Wizard({
     [data, update] = useState(initial || empty),
     [edit, select] = useState<number | null>(null),
     [preview, view] = useState(0);
-  const [result, finish] = useState<{ slug: string; code: string }>();
+  const [result, finish] = useState<RecoveryDetails & { slug: string }>();
   const { run, busy, error, setError } = useTask();
   const {
     register,
@@ -234,13 +235,15 @@ export function Wizard({
   function publish() {
     run(async () => {
       const valid = (slug ? editDraft : draft).parse(data);
-      const reply = await api<{ slug: string; code: string }>(
-        slug ? "jars/" + slug : "jars",
-        slug ? "PUT" : "POST",
-        valid,
-      );
-      if (done) done();
-      else {
+      if (slug) {
+        await api("jars/" + slug, "PUT", valid);
+        done?.();
+      } else {
+        const reply = await api<RecoveryDetails & { slug: string }>(
+          "jars",
+          "POST",
+          valid,
+        );
         sound();
         finish(reply);
       }
