@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { normalize, draft, wish, id, name } from "@/lib/shared";
+import { normalize, draft, editDraft, wish, id, name } from "@/lib/shared";
 import { env, connect, Jar, Recipient, Wish, Session, transaction } from "./db";
 import {
   owner,
@@ -199,7 +199,7 @@ async function route(req: NextRequest, path: string[]) {
   if (key === "GET wishes") return json(await sky(j));
   if (method === "POST" && action === "wishes" && op === "open")
     return openWish(j, id.parse(sub));
-  if (key === "PUT ") return save(req, await parse(req, draft), j);
+  if (key === "PUT ") return save(req, await parse(req, editDraft), j);
   if (key === "POST logout") {
     await Session.deleteOne({ hash: sessionHash(req, "owner", slug) });
     return setCookie(json({ ok: true }), "owner", slug, "", 0);

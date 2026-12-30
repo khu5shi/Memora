@@ -4,18 +4,7 @@ import { m, LazyMotion, domAnimation, useReducedMotion } from "framer-motion";
 import { colors, themes, type Color, photoURL } from "@/lib/design";
 import type { Draft, Photo } from "@/lib/shared";
 export function SceneTransition({ children }: { children: ReactNode }) {
-  const reduced = useReducedMotion();
-  return (
-    <LazyMotion features={domAnimation}>
-      <m.div
-        initial={reduced ? false : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.42 }}
-      >
-        {children}
-      </m.div>
-    </LazyMotion>
-  );
+  return <div className="sceneTransition">{children}</div>;
 }
 export function Particles({ burst = false }: { burst?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);

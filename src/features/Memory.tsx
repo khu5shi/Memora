@@ -50,29 +50,35 @@ export function MemoryExperience({
         <h1>
           Happy New Year, <em>{person.name}</em>
         </h1>
-        {!!person.photos.length && (
-          <div className="gallery">
-            {person.photos.map((p, i) => (
-              <figure key={p.id} className="print">
-                <img
-                  src={photoURL(p.id)}
-                  alt={p.caption || "Memory " + (i + 1)}
-                  loading={i > 1 ? "lazy" : "eager"}
-                />
-                <figcaption>{p.caption}</figcaption>
-              </figure>
-            ))}
+        <div className="memoryBody">
+          <div className="keepsakes">
+            {!!person.photos.length && (
+              <div className="gallery">
+                {person.photos.map((p, i) => (
+                  <figure key={p.id} className="print">
+                    <img
+                      src={photoURL(p.id)}
+                      alt={p.caption || "Memory " + (i + 1)}
+                      loading={i > 1 ? "lazy" : "eager"}
+                    />
+                    <figcaption>{p.caption}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+            {person.memory && (
+              <p className="recollection pre">{person.memory}</p>
+            )}
+            {person.joke && <p className="pre">“{person.joke}”</p>}
           </div>
-        )}
-        {person.memory && <p className="recollection pre">{person.memory}</p>}
-        {person.joke && <p className="pre">“{person.joke}”</p>}
-        <article className="letter">
-          <div>Dear {person.name},</div>
-          <p>{person.message}</p>
-          <div>— {creator}</div>
-        </article>
+          <article className="letter">
+            <div>Dear {person.name},</div>
+            <p>{person.message}</p>
+            <div>— {creator}</div>
+          </article>
+        </div>
         {leave && (
-          <>
+          <div className="memoryActions">
             <ExportButton
               theme={theme}
               message={person.message}
@@ -87,7 +93,7 @@ export function MemoryExperience({
               <Flame />
               Leave a Wish
             </button>
-          </>
+          </div>
         )}
         {!leave && <small>Preview only · New Year {year}</small>}
       </div>

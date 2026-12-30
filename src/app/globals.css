@@ -695,6 +695,23 @@ footer {
     font-size: 16px;
   }
 }
+@media (min-width: 900px) and (orientation: landscape) {
+  .hero {
+    min-height: max(570px, 100svh);
+  }
+  .how {
+    padding-block: clamp(36px, 6svh, 72px) 16px;
+  }
+  .how h2 {
+    margin: 10px 0 24px;
+  }
+  .how ol {
+    margin: 32px auto clamp(40px, 6svh, 72px);
+  }
+  .how > .btn {
+    margin-block: 20px;
+  }
+}
 @media (max-width: 1100px) {
   .actions .btn {
     font-size: 14px;

@@ -5,6 +5,7 @@ import {
   type Person,
   normalize,
   international,
+  maxPhotos,
   year,
 } from "@/lib/shared";
 import {
@@ -158,6 +159,14 @@ export async function save(req: NextRequest, d: Draft, current?: JarDoc) {
     );
     for (const p of d.people) {
       const prev = previous.find((v) => v.rid === p.id);
+      requireThat(
+        p.photos.length <= maxPhotos ||
+          p.photos.every((photo) =>
+            prev?.photos.some((old) => old.id === photo.id),
+          ),
+        `Choose up to ${maxPhotos} photos per person.`,
+        400,
+      );
       const fields = personFields(slug, p);
       const replaced =
         !prev ||

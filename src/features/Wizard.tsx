@@ -22,8 +22,11 @@ import { Notice, Share, RecoveryCode } from "@/components/Common";
 import { api, useTask, sound } from "@/lib/client";
 import {
   person,
+  existingPerson,
   details,
   draft,
+  editDraft,
+  maxPhotos,
   themes,
   year,
   type Person,
@@ -69,7 +72,9 @@ function PersonEditor({
     setValue,
     formState: { errors },
   } = useForm<Person>({
-    resolver: zodResolver(person),
+    resolver: zodResolver(
+      initial && initial.photos.length > maxPhotos ? existingPerson : person,
+    ),
     defaultValues: initial || {
       id: crypto.randomUUID(),
       name: "",
@@ -85,9 +90,9 @@ function PersonEditor({
     [error, set] = useState("");
   return (
     <form
-      className="stack"
+      className="personEditor stack"
       onSubmit={handleSubmit((p) => {
-        const d = draft.safeParse({
+        const d = editDraft.safeParse({
           ...empty,
           key: crypto.randomUUID(),
           creator: "Guest",
@@ -100,64 +105,68 @@ function PersonEditor({
         save(p);
       })}
     >
-      <div className="pair">
+      <div className="stack">
+        <div className="pair">
+          <label>
+            Full name
+            <input
+              {...register("name")}
+              maxLength={60}
+              required
+              autoComplete="off"
+              placeholder="Ananya Rao"
+            />
+          </label>
+          <label>
+            Nickname (optional)
+            <input {...register("alias")} maxLength={60} placeholder="Anu" />
+          </label>
+        </div>
         <label>
-          Full name
+          Mobile number (optional)
           <input
-            {...register("name")}
-            maxLength={60}
-            required
+            {...register("phone")}
+            type="tel"
             autoComplete="off"
-            placeholder="Ananya Rao"
+            maxLength={28}
+            placeholder="+91 98765 43210"
+          />
+          <small>
+            With a number, they can enter their name and last four digits. For
+            sensitive memories, leave it blank and send only the private link.
+          </small>
+        </label>
+        <label>
+          Personal New Year message
+          <textarea
+            {...register("message")}
+            required
+            rows={4}
+            maxLength={1000}
+            placeholder="What would you like them to remember?"
+          />
+        </label>
+      </div>
+      <div className="stack">
+        <Photos
+          photos={useWatch({ control, name: "photos" })}
+          set={(v) => setValue("photos", v)}
+          loading={loading}
+          attached={attached}
+        />
+        <label>
+          Special memory (optional)
+          <textarea
+            {...register("memory")}
+            maxLength={500}
+            placeholder="That evening when…"
           />
         </label>
         <label>
-          Nickname (optional)
-          <input {...register("alias")} maxLength={60} placeholder="Anu" />
+          Inside joke (optional)
+          <input {...register("joke")} maxLength={250} />
         </label>
       </div>
-      <label>
-        Mobile number (optional)
-        <input
-          {...register("phone")}
-          type="tel"
-          autoComplete="off"
-          maxLength={28}
-          placeholder="+91 98765 43210"
-        />
-        <small>
-          With a number, they can enter their name and last four digits. For
-          sensitive memories, leave it blank and send only the private link.
-        </small>
-      </label>
-      <label>
-        Personal New Year message
-        <textarea
-          {...register("message")}
-          required
-          rows={4}
-          maxLength={1000}
-          placeholder="What would you like them to remember?"
-        />
-      </label>
-      <Photos
-        photos={useWatch({ control, name: "photos" })}
-        set={(v) => setValue("photos", v)}
-        loading={loading}
-        attached={attached}
-      />
-      <label>
-        Special memory (optional)
-        <textarea
-          {...register("memory")}
-          maxLength={500}
-          placeholder="That evening when…"
-        />
-      </label>
-      <label>
-        Inside joke (optional)
-        <input {...register("joke")} maxLength={250} />
-      </label>
       <Notice text={Object.values(errors)[0]?.message || error} />
       <div className="line">
         <button
@@ -224,7 +233,7 @@ export function Wizard({
   );
   function publish() {
     run(async () => {
-      const valid = draft.parse(data);
+      const valid = (slug ? editDraft : draft).parse(data);
       const reply = await api<{ slug: string; code: string }>(
         slug ? "jars/" + slug : "jars",
         slug ? "PUT" : "POST",
@@ -244,7 +253,7 @@ export function Wizard({
         <>
           <Particles burst />
           <SceneTransition>
-            <div className="panel stack center">
+            <div className="panel stack center published">
               <div className="miniJar">
                 <Jar />
               </div>
@@ -284,7 +293,7 @@ export function Wizard({
           <SceneTransition key={String(step) + edit}>
             {step === 0 && (
               <form
-                className="stack"
+                className="stack detailsForm"
                 onSubmit={handleSubmit((v) => {
                   update({ ...data, ...v });
                   move(1);
@@ -420,7 +429,7 @@ export function Wizard({
                 />
               ))}
             {step === 3 && (
-              <div className="stack">
+              <div className="stack memoryPreview">
                 <label>
                   Preview as
                   <select

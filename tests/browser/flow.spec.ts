@@ -50,6 +50,97 @@ test("layout across screen sizes and audio controls", async ({ page }) => {
   await expect(page.getByLabel("Mute music")).toBeVisible();
   await page.getByLabel("Mute music").click();
 });
+test("three photos per person and laptop layout", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/create");
+  await expect(page.locator(".wizard .sceneTransition")).toHaveCSS(
+    "opacity",
+    "1",
+  );
+  await page.getByLabel("Your name").fill("Mira");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const fits = async () => {
+    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => [
+            document.documentElement.scrollWidth - innerWidth,
+            document.documentElement.scrollHeight - innerHeight,
+          ]),
+        { timeout: 5000 },
+      )
+      .toEqual([0, 0]);
+  };
+  await fits();
+  await click("Choose a theme");
+  await click("Add people");
+  await click("Add a person");
+  await page.getByLabel("Full name").fill("Dev");
+  await page
+    .getByLabel("Personal New Year message")
+    .fill(
+      "Happy New Year! Here's to another year of trips and late-night talks.",
+    );
+  await page.getByLabel("Special memory").fill("That evening by the lake");
+  await page.getByLabel("Inside joke").fill("One more sunset!");
+  const picker = page.getByLabel("Add photos");
+  const files = ["landscape", "envelope", "flowers-small"].map(
+    (name) => "public/assets/" + name + ".webp",
+  );
+  let uploads = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/media"))
+      uploads++;
+  });
+  await picker.setInputFiles([...files, files[0]]);
+  await expect(page.locator(".photos").getByRole("alert")).toContainText(
+    "up to 3",
+  );
+  expect(uploads).toBe(0);
+  await picker.setInputFiles(files);
+  await expect(page.getByLabel("Caption 3")).toBeVisible();
+  await expect(picker).toHaveCount(0);
+  expect(uploads).toBe(3);
+  await page.getByLabel("Caption 1").fill("The lake");
+  for (const [width, height] of [
+    [1024, 768],
+    [1280, 600],
+    [1280, 720],
+    [1366, 768],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    if (width === 1280)
+      await page.screenshot({
+        path: test.info().outputPath("person.jpg"),
+        fullPage: true,
+      });
+    await fits();
+    await expect(
+      page.getByRole("button", { name: "Add to jar" }),
+    ).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await click("Add to jar");
+  await click("Preview");
+  await expect(page.locator(".gallery img")).toHaveCount(3);
+  await page.screenshot({
+    path: test.info().outputPath("preview.jpg"),
+    fullPage: true,
+  });
+  await fits();
+  await click("Back");
+  await click("Edit Dev");
+  await page.getByLabel("Remove photo").first().click();
+  await expect(picker).toBeAttached();
+});
 test("publish, recover, reveal, release, unlock, share, edit, revoke and delete", async ({
   page,
   browser,
@@ -182,7 +273,10 @@ test("publish, recover, reveal, release, unlock, share, edit, revoke and delete"
       );
       const download = p.waitForEvent("download", { timeout: 90000 });
       await click(p, "Download PNG");
-      const path = shots + "/" + kind + "-" + label + ".png";
+      const path =
+        process.env.E2E_SCREENSHOTS === "off"
+          ? test.info().outputPath(kind + "-" + label + ".png")
+          : shots + "/" + kind + "-" + label + ".png";
       await (await download).saveAs(path);
       const meta = await sharp(path).metadata();
       expect([meta.width, meta.height]).toEqual([1080, h]);

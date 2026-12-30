@@ -123,6 +123,54 @@ it("collects expired drafts and protects the cleanup endpoint", async () => {
   await cleanup();
   expect(await Asset.exists({ aid: id })).toBeNull();
 });
+it("caps each person at three photos and preserves older published sets", async () => {
+  const owner = client(),
+    data = make();
+  const person = data.people[0];
+  const photos = Array.from({ length: 4 }, () => ({
+    id: randomUUID(),
+    caption: "",
+  }));
+  person.photos = photos;
+  expect((await owner("jars", "POST", data)).status).toBe(400);
+
+  person.photos = photos.slice(0, 3);
+  data.people[1].photos = [{ id: randomUUID(), caption: "" }];
+  expect(draft.safeParse(data).success).toBe(true);
+  person.photos = [];
+  data.people[1].photos = [];
+  const { slug } = (await owner("jars", "POST", data)).data;
+  const path = "jars/" + slug;
+  const edit = { ...data, revision: 1 };
+  person.photos = photos;
+  expect((await owner(path, "PUT", edit)).status).toBe(400);
+
+  // Simulate a jar created before the limit changed.
+  await Recipient.updateOne({ slug, rid: person.id }, { $set: { photos } });
+  await Asset.insertMany(
+    photos.map(({ id }) => ({
+      aid: id,
+      publicId: id,
+      owner: "test",
+      state: "attached",
+      slug,
+      rid: person.id,
+    })),
+  );
+  person.message = "Updated letter";
+  expect((await owner(path, "PUT", edit)).status).toBe(200);
+  expect(
+    (await owner(path + "/manage")).data.people.find(
+      (p: { id: string }) => p.id === person.id,
+    ).photos,
+  ).toEqual(photos);
+  edit.revision++;
+  person.photos = [...photos.slice(0, 3), { id: randomUUID(), caption: "" }];
+  expect((await owner(path, "PUT", edit)).status).toBe(400);
+  person.photos = photos.slice(0, 3);
+  expect((await owner(path, "PUT", edit)).status).toBe(200);
+  expect((await owner(path, "DELETE")).status).toBe(200);
+});
 it("normalizes Unicode aliases, rejects duplicate matches and encodes a WhatsApp invitation", () => {
   expect(normalize("  E\u0301va   RoSe ")).toBe("éva rose");
   const d = make();

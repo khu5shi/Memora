@@ -1,7 +1,7 @@
 "use client";
 import { ArrowLeft, ArrowRight, ImagePlus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { maxBytes, photoURL, type Photo } from "@/lib/shared";
+import { maxBytes, maxPhotos, photoURL, type Photo } from "@/lib/shared";
 import { api, useTask } from "@/lib/client";
 import { Notice } from "@/components/Common";
 export function Photos({
@@ -16,21 +16,29 @@ export function Photos({
   attached: string[];
 }) {
   const [progress, show] = useState(0);
-  const { run, busy, error } = useTask();
+  const { run, busy, error, setError } = useTask();
+  const remaining = maxPhotos - photos.length;
   function upload(files: File[]) {
     run(async () => {
-      if (files.length + photos.length > 6)
-        throw Error("Choose up to six photos per person.");
+      if (files.length > remaining)
+        throw Error(
+          remaining === maxPhotos
+            ? `Choose up to ${maxPhotos} photos per person.`
+            : `You can add ${remaining} more photo${remaining === 1 ? "" : "s"}.`,
+        );
+      if (
+        files.some(
+          (f) =>
+            f.size > maxBytes ||
+            !["image/png", "image/webp", "image/jpeg"].includes(f.type),
+        )
+      )
+        throw Error("Choose JPG, PNG or WebP photos up to 4 MB each.");
       loading(true);
       show(1);
       const current = [...photos];
       try {
         for (const [i, f] of files.entries()) {
-          if (
-            f.size > maxBytes ||
-            !["image/png", "image/webp", "image/jpeg"].includes(f.type)
-          )
-            throw Error("Choose JPG, PNG or WebP photos up to 4 MB each.");
           const { id } = await api<{ id: string }>("media", "POST");
           await new Promise<void>((resolve, reject) => {
             const xhr = new XMLHttpRequest();
@@ -71,7 +79,13 @@ export function Photos({
   return (
     <div className="photos">
       <p>
-        Photographs <small>· Optional, up to 6</small>
+        Photographs{" "}
+        <small>
+          ·{" "}
+          {remaining < 0
+            ? `${photos.length} saved`
+            : `Optional, up to ${maxPhotos}`}
+        </small>
       </p>
       <div className="thumbs">
         {photos.map((photo, i) => (
@@ -79,6 +93,7 @@ export function Photos({
             <img src={photoURL(photo.id)} alt={"Photo " + (i + 1)} />
             <input
               aria-label={"Caption " + (i + 1)}
+              disabled={busy}
               maxLength={120}
               placeholder="Add a caption"
               value={photo.caption}
@@ -112,6 +127,7 @@ export function Photos({
                 aria-label="Remove photo"
                 disabled={busy}
                 onClick={() => {
+                  setError("");
                   set(photos.filter((p) => p.id !== photo.id));
                   if (!attached.includes(photo.id))
                     void api("media/" + photo.id, "DELETE").catch(() => {});
@@ -126,14 +142,14 @@ export function Photos({
       {busy ? (
         <progress max={100} value={progress} aria-label="Upload progress" />
       ) : (
-        photos.length < 6 && (
+        remaining > 0 && (
           <label className="upload">
             <ImagePlus /> Add photos <small>JPG, PNG or WebP · 4 MB each</small>
             <input
               aria-label="Add photos"
               type="file"
               accept="image/png,image/jpeg,image/webp"
-              multiple
+              multiple={remaining > 1}
               onChange={(e) => {
                 upload(Array.from(e.target.files || []));
                 e.target.value = "";

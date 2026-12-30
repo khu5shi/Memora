@@ -11,6 +11,7 @@ export function international(s: string) {
 }
 export const name = z.string().trim().min(1, "Enter a name.").max(60);
 export const id = z.string().uuid();
+export const maxPhotos = 3;
 export const photo = z
   .object({ id, caption: z.string().trim().max(120) })
   .strict();
@@ -30,9 +31,15 @@ export const person = z
     message: z.string().trim().min(1, "Write a personal wish.").max(1000),
     memory: z.string().trim().max(500),
     joke: z.string().trim().max(250),
-    photos: z.array(photo).max(6),
+    photos: z
+      .array(photo)
+      .max(maxPhotos, `Choose up to ${maxPhotos} photos per person.`),
   })
   .strict();
+// Older jars can keep their original photos. The save transaction checks their IDs.
+export const existingPerson = person.extend({ photos: z.array(photo).max(6) });
+const peopleList = (schema: typeof person) =>
+  z.array(schema).min(1, "Add someone to your jar.").max(50);
 export const details = z
   .object({
     creator: name,
@@ -55,7 +62,7 @@ export const details = z
 export const draft = details
   .extend({
     theme: z.enum(["midnight", "rose", "winter"]),
-    people: z.array(person).min(1, "Add someone to your jar.").max(50),
+    people: peopleList(person),
     key: id,
     revision: z.number().int().nonnegative(),
   })
@@ -86,6 +93,9 @@ export const draft = details
       }
     }
   });
+export const editDraft = draft.safeExtend({
+  people: peopleList(existingPerson),
+});
 export const wish = z
   .object({
     sender: z.string().trim().max(60),
