@@ -171,11 +171,31 @@ it("caps each person at three photos and preserves older published sets", async 
   expect((await owner(path, "PUT", edit)).status).toBe(200);
   expect((await owner(path, "DELETE")).status).toBe(200);
 });
+it("accepts Indian mobile numbers without a prefix and keeps international dialing intact", () => {
+  const d = make();
+  for (const number of [
+    "9876543210",
+    "98765 43210",
+    "09876543210",
+    "+91 98765 43210",
+  ]) {
+    d.people[0].phone = number;
+    expect(draft.safeParse(d).success).toBe(true);
+    expect(whatsApp("Hi", number)).toBe("https://wa.me/919876543210?text=Hi");
+  }
+  expect(whatsApp("Hi", "+1 202 555 0100")).toBe(
+    "https://wa.me/12025550100?text=Hi",
+  );
+  for (const number of ["987654321", "98765abc10", "98765432100"]) {
+    d.people[0].phone = number;
+    expect(draft.safeParse(d).success).toBe(false);
+  }
+});
 it("normalizes Unicode aliases, rejects duplicate matches and encodes a WhatsApp invitation", () => {
   expect(normalize("  E\u0301va   RoSe ")).toBe("éva rose");
   const d = make();
   d.people[1].alias = " ev ";
-  d.people[1].phone = "+919854543210";
+  d.people[1].phone = "9854543210";
   expect(draft.safeParse(d).success).toBe(false);
   expect(whatsApp("a & #b", "+91 98765 43210")).toBe(
     "https://wa.me/919876543210?text=a%20%26%20%23b",
@@ -192,6 +212,7 @@ it("isolates tenants, media, invitations, codes and creator sessions", async () 
     second = client(),
     outsider = client();
   const d = make();
+  d.people[0].phone = "9876543210";
   expect((await a("jars", "POST", d, "https://example.org")).status).toBe(403);
   const image = await sharp({
     create: { width: 70, height: 90, channels: 3, background: "#ddd" },

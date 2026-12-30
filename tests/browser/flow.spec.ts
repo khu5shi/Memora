@@ -174,7 +174,7 @@ test("publish, recover, reveal, release, unlock, share, edit, revoke and delete"
   await click(page, "Add a person");
   await page.getByLabel("Full name").fill("Ananya Rao");
   await page.getByLabel("Nickname").fill("Anu");
-  await page.getByLabel("Mobile number").fill("+919876543210");
+  await page.getByLabel("Mobile number").fill("9876543210");
   await page
     .getByLabel("Personal New Year message")
     .fill(
@@ -360,6 +360,9 @@ test("publish, recover, reveal, release, unlock, share, edit, revoke and delete"
     await page.getByLabel("Jar title").fill("Updated jar");
     await click(page, "Choose a theme");
     await click(page, "Add people");
+    await click(page, "Edit Ananya Rao");
+    await expect(page.getByLabel("Mobile number")).toHaveValue("9876543210");
+    await click(page, "Save person");
     await click(page, "Edit Ari");
     await page.getByLabel("Personal New Year message").fill("Edited letter");
     await click(page, "Save person");

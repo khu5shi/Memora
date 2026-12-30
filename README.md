@@ -22,7 +22,7 @@ The local command launches a single-node MongoDB replica set on port 27849 and a
 ## Try a jar
 
 1. Choose **Create Your Memora**. Enter a name, public greeting and time zone. Select one of three skies.
-2. Add one or more people. Use an international phone number for name and last-four access. Leave the number blank for private-link-only access. Add up to three JPEG, PNG or WebP images per person, each up to 4 MB. Preview a recipient and publish.
+2. Add one or more people. For name and last-four access, enter a 10-digit Indian mobile number or an international number with its country code. Leave the number blank for private-link-only access. Add up to three JPEG, PNG or WebP images per person, each up to 4 MB. Preview a recipient and publish.
 3. Download the creator code immediately. Open the dashboard and copy a public link or choose a private invitation. WhatsApp opens a draft. You must press Send yourself.
 4. In another browser profile, open the share link. Unlock a memory or leave a general wish. The wish is persisted before the lantern takes flight.
 5. Return to your dashboard with **Open My Memora**. Select the jar or use its private recovery code. Open your sky, manage invitations or edit the jar. Only the server decides whether lanterns can be read.

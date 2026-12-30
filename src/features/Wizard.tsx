@@ -129,11 +129,11 @@ function PersonEditor({
             type="tel"
             autoComplete="off"
             maxLength={28}
-            placeholder="+91 98765 43210"
+            placeholder="98765 43210"
           />
           <small>
-            With a number, they can enter their name and last four digits. For
-            sensitive memories, leave it blank and send only the private link.
+            For India, enter 10 digits. They can unlock with their name and last
+            four digits. Leave blank for private link only.
           </small>
         </label>
         <label>

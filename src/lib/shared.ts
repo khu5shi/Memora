@@ -5,9 +5,19 @@ export * from "./design";
 export const normalize = (s: string) =>
   s.normalize("NFKC").trim().replace(/\s+/gu, " ").toLowerCase();
 export function international(s: string) {
-  if (!/^\+[\d() .-]+$/.test(s.trim())) return "";
-  const p = parsePhoneNumberFromString(s.trim());
-  return p?.isPossible() ? String(p.number) : "";
+  const value = s.trim();
+  if (!/^\+?[\d() .-]+$/.test(value)) return "";
+  const p = parsePhoneNumberFromString(value, {
+    defaultCountry: "IN",
+    extract: false,
+  });
+  if (!p?.isPossible()) return "";
+  if (
+    !value.startsWith("+") &&
+    (p.country !== "IN" || p.nationalNumber.length !== 10)
+  )
+    return "";
+  return String(p.number);
 }
 export const name = z.string().trim().min(1, "Enter a name.").max(60);
 export const id = z.string().uuid();
@@ -26,7 +36,7 @@ export const person = z
       .max(28)
       .refine(
         (s) => !s || !!international(s),
-        "Include your country code, e.g. +91 98765 43210.",
+        "Enter a 10-digit Indian mobile number or a valid international number.",
       ),
     message: z.string().trim().min(1, "Write a personal wish.").max(1000),
     memory: z.string().trim().max(500),

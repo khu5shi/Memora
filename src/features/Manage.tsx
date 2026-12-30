@@ -34,7 +34,7 @@ function asDraft(j: Dashboard): Draft {
         name,
         id,
         alias,
-        phone,
+        phone: phone.replace(/^\+91(?=\d{10}$)/, ""),
         message,
         memory,
         joke,
